@@ -1,0 +1,35 @@
+#
+# This file defines the Hugging Face image.
+#
+
+#
+# Build stage.
+#
+FROM python:3.14-trixie as build
+
+# Create user.
+RUN useradd -m -s /bin/bash monty
+
+# Install Hugging Face.
+USER monty
+WORKDIR /home/monty
+RUN pip install --force-reinstall --no-cache-dir --no-warn-script-location --upgrade pip wheel && \
+	pip install --no-cache-dir --no-warn-script-location --user huggingface_hub pandas pyarrow transformers
+
+#
+# Runtime stage.
+#
+FROM python:3.14-trixie
+
+# Create user.
+RUN useradd -m -s /bin/bash monty
+
+# Copy Python packages.
+COPY --from=build /home/monty/.local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
+COPY --from=build /home/monty/.local/bin /usr/local/bin
+COPY --chmod=755 hf_download.py /usr/local/bin
+
+# Run lm-eval.
+USER monty
+WORKDIR /home/monty
+ENTRYPOINT ["hf"]

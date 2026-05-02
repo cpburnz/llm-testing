@@ -1,0 +1,17 @@
+#!/bin/bash
+#
+# This script runs the "hf_download.py" script in the Hugging Face container.
+#
+set -e
+
+# Load env.
+. .env
+
+# Run Hugging Face.
+exec podman run --rm -it \
+	--network=host \
+	--userns=keep-id:uid=1000,gid=1000 \
+	-e "HF_TOKEN=$HF_TOKEN" \
+	-v "$HF_HOME:/home/monty/.cache/huggingface" \
+	--entrypoint 'hf_download.py' \
+	localhost/huggingface "$@"

@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""
+This script runs the BIG-Bench Hard CoT fewshot test through the lm-eval
+container.
+"""
+
+import argparse
+import os
+import pathlib
+import shlex
+import subprocess
+import sys
+
+DIR = pathlib.Path(__file__).resolve().parent
+TASK = 'bbh_cot_fewshot'
+
+
+def run(command: list[str]) -> None:
+	"""
+	Run the command.
+	"""
+	print(shlex.join(command))
+	subprocess.run(command, check=True, text=True)
+
+
+def main() -> int:
+	"""
+	Runs the script.
+	"""
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument("-m", "--model", nargs='+', required=True, help=(
+		"The model alias. Can be specified multiple times."
+	), metavar="<name>")
+	parser.add_argument("-t", "--tokenizer", required=True, help=(
+		"The tokenizer."
+	), metavar="<name>")
+	args = parser.parse_args()
+
+	llama_url: str = os.environ['llama_url']
+	models: list[str] = args.model
+	tokenizer: str = args.tokenizer
+
+	for model in models:
+		run([
+			f'{DIR}/lm_eval', 'run', '-s',
+			'-M', 'local-completions',
+			'-c', f'.cache/lm_eval/{TASK}/{model}',
+			'-o', f'results/{TASK}',
+			'-t', TASK,
+			'-f', '3',
+			'-a',
+			f'model={model}',
+			f'base_url={llama_url}/v1/completions',
+			f'tokenizer={tokenizer}',
+			'num_concurrent=4',
+			'timeout=120',
+		])
+	return 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())
