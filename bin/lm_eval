@@ -11,6 +11,7 @@ set -e
 exec podman run --rm -it \
 	--network=host \
 	--userns=keep-id:uid=1000,gid=1000 \
+	-e "HF_ALLOW_CODE_EVAL=$HF_ALLOW_CODE_EVAL" \
 	-e "HF_TOKEN=$HF_TOKEN" \
 	-e NLTK_DATA=/home/monty/.cache/nltk_data \
 	-v "$lm_eval_dir/cache:/home/monty/.cache" \

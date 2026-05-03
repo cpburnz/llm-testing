@@ -48,7 +48,7 @@ def main() -> int:
 			'-o', f'results/{TASK}',
 			'-t', TASK,
 			'--apply_chat_template',
-			#'--confirm_run_unsafe_code',
+			'--confirm_run_unsafe_code',
 			'-a',
 			f'model={model}',
 			f'base_url={llama_url}/v1/chat/completions',
