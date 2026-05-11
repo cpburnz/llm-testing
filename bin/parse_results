@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""
+This script parses the results of "lm-eval" tests, and writes a CSV report.
+"""
+
+import argparse
+import csv
+import json
+import os
+import re
+import sys
+from datetime import (
+	datetime,
+	timedelta)
+from pathlib import (
+	Path)
+from typing import (
+	Iterator,
+	TypedDict,
+	cast)
+
+OUT_FILE = 'Results_{timestamp}.csv'.format(
+	timestamp=datetime.now().strftime('%Y-%m-%dT%H-%M-%S'),
+)
+"""
+The default CSV report.
+"""
+
+TASK_TO_NAME = {
+	'arc_challenge_chat': "ARC-Challenge",
+	'bbh_cot_fewshot': "BIG-Bench Hard CoT fewshot",
+	'bbh_cot_zeroshot': "BIG-Bench Hard CoT zeroshot",
+	'gpqa_diamond_cot_zeroshot': "GPQA Diamond CoT zeroshot",
+	'gsm8k_cot': "GSM8K CoT fewshot",
+	'gsm8k_cot_zeroshot': "GSM8K CoT zeroshot",
+	'humaneval': "HumanEval",
+	'humaneval_plus': "HumanEval+",
+	'ifeval': "IFEval",
+	'mbpp': "MBPP",
+	'mbpp_plus': "MBPP+",
+	'mmlu_pro': "MMLU-Pro",
+}
+"""
+Maps task (eval) code to name.
+"""
+
+
+class ParseResults(object):
+	"""
+	The :class:`ParseResults` class parses the results of "lm-eval" tests, and
+	writes a CSV report.
+	"""
+
+	def __init__(self, lm_eval_dir: Path, out_file: Path) -> None:
+		"""
+		Initializes the :class:`ParseResults` instance.
+		"""
+
+		self.lm_eval_dir: Path = lm_eval_dir
+		"""
+		*lm_eval_dir* (:class:`Path`) is the lm-eval data directory.
+		"""
+
+		self.out_file: Path = out_file
+		"""
+		*out_file* (:class:`Path`) is the CSV file to generate.
+		"""
+
+		self.out_writer = cast(csv.DictWriter, None)
+		"""
+		*out_writer* (:class:`csv.DictWriter`) is the CSV writer.
+		"""
+
+	@staticmethod
+	def get_eval_name(task_code: str, result_data: LmEvalFileDict) -> str:
+		"""
+		Get the eval name.
+
+		*task_code* (:class:`str`) is the task (eval) code name.
+
+		*result_data* (:class:`LmEvalFileDict`) contains the test results.
+
+		Returns the test name (:class:`str`).
+		"""
+		if task_code in TASK_TO_NAME:
+			return TASK_TO_NAME[task_code]
+
+		config = result_data['configs'].get(task_code)
+		if config is not None:
+			return config['dataset_name']
+
+		return task_code
+
+	@staticmethod
+	def get_metrics(
+		task_code: str,
+		result_data: LmEvalFileDict,
+	) -> Iterator[tuple[str, float, float]]:
+		"""
+		Get the test (task) values.
+
+		*task_code* (:class:`str`) is the task (eval) code name.
+
+		*result_data* (:class:`LmEvalFileDict`) contains the test results.
+
+		Yields a  :class:`tuple` containing the metric name (:class:`str`), value
+		(:class:`float`) and the standard error (:class:`float`).
+		"""
+		# Get test results.
+		result = result_data['results'][task_code]
+
+		# Parse results.
+		vals: dict[str, float] = {}
+		errs: dict[str, float] = {}
+		for key, val in result.items():
+			if key == 'alias':
+				continue
+
+			field, metric_name = key.split(',')
+			if field in ('exact_match', 'pass@1'):
+				vals[metric_name] = val
+			elif field in ('exact_match_stderr', 'pass@1_stderr'):
+				errs[metric_name] = val
+			elif metric_name == 'none':
+				if field.endswith('_stderr'):
+					errs[field.removesuffix('_stderr')] = val
+				else:
+					vals[field] = val
+			else:
+				raise ValueError(f"Unexpected {key=!r}={val!r}.")
+
+		for metric_name, val in sorted(vals.items()):
+			val = round(val, 4)
+			err = errs[metric_name]
+			if isinstance(err, float):
+				err = round(err, 4)
+			yield (metric_name, val, err)
+
+	def parse_lm_eval(self) -> None:
+		"""
+		Parse lm-eval results.
+		"""
+		results_dir = self.lm_eval_dir / 'results'
+		print(f"Scan: {results_dir}")
+		for task_dir in sorted(results_dir.iterdir()):
+			task_code = task_dir.name
+			print(f"Scan: {task_dir}")
+			for model_dir in sorted(task_dir.iterdir()):
+				# Get the newest result file. They are named like
+				# "results_2026-04-29T15-39-37.927622.json" and sort naturally.
+				result_file: Path = sorted(model_dir.glob('results_*.json'))[-1]
+
+				print(f"Read: {result_file}")
+				with result_file.open('r', encoding='utf8') as fh:
+					result_data = cast(LmEvalFileDict, json.load(fh))
+
+				# Get test info.
+				model_info = self.parse_model_info(result_data['model_name'])
+				test_name = self.get_eval_name(task_code, result_data)
+				test_time_sec = float(result_data['total_evaluation_time_seconds'])
+				test_time_sec = round(test_time_sec, 1 if test_time_sec < 10 else 0)
+				test_time = str(timedelta(seconds=round(test_time_sec)))
+				for metric_name, metric_val, metric_err in self.get_metrics(task_code, result_data):
+					out_row = OutRow(
+						eval_name=test_name,
+						eval_time=test_time,
+						eval_time_sec=str(test_time_sec),
+						hf_model=model_info['hf_model'],
+						metric_name=metric_name,
+						metric_stderror=str(metric_err),
+						metric_value=str(metric_val),
+						model_family=model_info['family'],
+						model_mode=model_info['mode'],
+						model_name=model_info['model'],
+						model_quant=model_info['quant'],
+					)
+					self.out_writer.writerow(cast(dict, out_row))
+
+	@staticmethod
+	def parse_model_info(model_name: str) -> ModelInfoDict:
+		"""
+		Parse the model name (e.g., "unsloth--Qwen3.6-27B--UD-Q6_K_XL--It").
+
+		*model_name* (:class:`str`) is the model name.
+
+		Returns the :class:`ModelInfoDict`.
+		"""
+		# Fix typos.
+		model_name = model_name.replace("Quen", "Qwen")
+
+		# Parse model name.
+		owner: str
+		model: str
+		quant: str
+		mode: str
+		if (match := re.fullmatch((
+			'(?P<owner>.+?)--(?P<model>.+?)--(?P<quant>.+?)--(?P<mode>.+?)'
+		), model_name)):
+			owner = match.group('owner')
+			model = match.group('model')
+			quant = match.group('quant')
+			mode = match.group('mode')
+		elif (match := re.fullmatch((
+			'(?P<owner>.+?)--(?P<model>.+?):(?P<quant>.+?):(?P<mode>.+?)'
+		), model_name)):
+			owner = match.group('owner')
+			model = match.group('model')
+			quant = match.group('quant')
+			mode = match.group('mode')
+		elif (match := re.fullmatch((
+			'(?P<model>.+?)-it:(?P<quant>.+?)'
+		), model_name)):
+			owner = "unsloth"
+			mode = "It"
+			model = match.group('model').capitalize()
+			quant = match.group('quant')
+			if quant in ("q3", "q4", "q5", "q6"):
+				quant = f"UD-{quant}_K_XL".upper()
+			else:
+				raise ValueError(f"Unexpected {model_name=!r}.")
+		else:
+				raise ValueError(f"Unexpected {model_name=!r}.")
+
+		# Parse model family.
+		family: str
+		if (match := re.match('(Qwen[\\d.]+)', model, re.I)):
+			family = match.group(1)
+		else:
+			raise ValueError(f"Failed to get model family from {model=!r}.")
+
+		return ModelInfoDict(
+			family=family,
+			hf_model=f"{owner}/{model}:{quant}",
+			mode=mode,
+			model=model,
+			owner=owner,
+			quant=quant,
+		)
+
+	def run(self) -> None:
+		"""
+		Parse results.
+		"""
+		print(f"Open: {self.out_file}")
+		with self.out_file.open('w', encoding='utf8') as fh:
+			header = OutRow(
+				hf_model="HF Model",
+				model_family="Family",
+				model_name="Model",
+				model_quant="Quant",
+				model_mode="Mode",
+				eval_name="Eval",
+				eval_time="Eval Time",
+				eval_time_sec="Eval Time Sec",
+				metric_name="Metric",
+				metric_value="Value",
+				metric_stderror="Stderr",
+			)
+			self.out_writer = csv.DictWriter(fh, header.keys())
+			self.out_writer.writerow(cast(dict, header))
+			self.parse_lm_eval()
+
+			print(f"Close: {self.out_file}")
+
+
+class LmEvalConfigDict(TypedDict):
+	dataset_name: str
+
+
+class LmEvalFileDict(TypedDict):
+	configs: dict[str, LmEvalConfigDict]
+	model_name: str
+	results: dict[str, dict[str, float]]
+	total_evaluation_time_seconds: str  # float
+
+
+class ModelInfoDict(TypedDict):
+	family: str
+	hf_model: str
+	mode: str
+	model: str
+	owner: str
+	quant: str
+
+
+class OutRow(TypedDict):
+	eval_name: str
+	eval_time: str
+	eval_time_sec: str
+	hf_model: str
+	metric_name: str
+	metric_stderror: str
+	metric_value: str
+	model_family: str
+	model_mode: str
+	model_name: str
+	model_quant: str
+
+
+def main() -> int:
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument('--lm-eval-dir', default=os.environ.get('lm_eval_dir'), help=(
+		"The lm-eval data directory. Default is %(default)r."
+	), metavar="<dir>")
+	parser.add_argument('--out-file', default=OUT_FILE, help=(
+		"The CSV file to generate. Default is %(default)r."
+	), metavar="<csv>")
+	args = parser.parse_args()
+
+	lm_eval_dir = Path(args.lm_eval_dir)
+	out_file = Path(args.out_file)
+
+	ParseResults(lm_eval_dir=lm_eval_dir, out_file=out_file).run()
+
+	return 0
+
+
+if __name__ == '__main__':
+	sys.exit(main())

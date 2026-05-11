@@ -1,3 +1,73 @@
+# Models
+
+## Dense
+
+TODO:
+- Find REAP models.
+
+3-4 B:
+
+- https://huggingface.co/Jackrong/Negentropy-claude-opus-4.7-4B-GGUF
+- https://huggingface.co/Jackrong/Qwen3.5-4B-Neo-GGUF
+- https://huggingface.co/unsloth/NVIDIA-Nemotron-3-Nano-4B-GGUF
+- https://huggingface.co/unsloth/Qwen3.5-4B-GGUF
+- https://huggingface.co/unsloth/granite-4.1-3b-GGUF
+
+8-9 B:
+
+- https://huggingface.co/Jackrong/Negentropy-claude-opus-4.7-9B-GGUF
+- https://huggingface.co/Jackrong/Qwen3.5-9B-DeepSeek-V4-Flash-GGUF
+- https://huggingface.co/Jackrong/Qwen3.5-9B-Neo-GGUF
+- https://huggingface.co/Zyphra/ZAYA1-8B
+- https://huggingface.co/unsloth/Ministral-3-8B-Instruct-2512-GGUF
+- https://huggingface.co/unsloth/Ministral-3-8B-Reasoning-2512-GGUF
+- https://huggingface.co/unsloth/Qwen3.5-9B-GGUF
+- https://huggingface.co/unsloth/granite-4.1-8b-GGUF
+
+14 B:
+
+- https://huggingface.co/unsloth/Ministral-3-14B-Instruct-2512-GGUF
+- https://huggingface.co/unsloth/Ministral-3-14B-Reasoning-2512-GGUF
+
+27-31 B:
+
+- https://huggingface.co/Jackrong/Qwopus3.6-27B-v1-preview-GGUF
+- https://huggingface.co/unsloth/Qwen3.5-27B-GGUF
+- https://huggingface.co/unsloth/Qwen3.6-27B-GGUF
+- https://huggingface.co/unsloth/gemma-4-31B-it-GGUF
+- https://huggingface.co/unsloth/granite-4.1-30b-GGUF
+- https://huggingface.co/zlaabsi/Qwen3.6-27B-OTQ-GGUF
+
+## MoE
+
+5-6 B & 1-2 AB:
+
+- https://huggingface.co/arcee-ai/Trinity-Nano-Preview-GGUF
+- https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF
+
+8 B & 4 AB:
+
+- https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF
+
+19-35 B & 3-4 AB:
+
+- https://huggingface.co/Ayodele01/gemma-4-19b-a4b-it-REAP-GGUF
+- https://huggingface.co/Ayodele01/gemma-4-21b-a4b-it-REAP-GGUF
+- https://huggingface.co/Jackrong/Qwopus3.6-35B-A3B-v1-GGUF
+- https://huggingface.co/arcee-ai/Trinity-Mini-GGUF
+- https://huggingface.co/mradermacher/Qwen3.6-28B-REAP-i1-GGUF
+- https://huggingface.co/mudler/GLM-4.7-Flash-APEX-GGUF
+- https://huggingface.co/mudler/Nemotron-3-Nano-30B-A3B-APEX-GGUF
+- https://huggingface.co/mudler/Qwen3.6-35B-A3B-APEX-GGUF
+- https://huggingface.co/mudler/gemma-4-26B-A4B-it-APEX-GGUF
+- https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF
+- https://huggingface.co/unsloth/GLM-4.7-Flash-REAP-23B-A3B-GGUF
+- https://huggingface.co/unsloth/Nemotron-3-Nano-30B-A3B-GGUF
+- https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF
+- https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF
+- https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF
+
+
 # lm_eval
 
 Instruction Following
@@ -10,7 +80,6 @@ Coding
 - humaneval_plus — extended version with more test cases for stricter scoring
 - mbpp — mostly basic Python programming problems (374 tasks)
 - mbpp_plus — stricter variant of MBPP
-- humaneval_infilling — tests fill-in-the-middle code completion
 
 Reasoning (general)
 
@@ -42,10 +111,16 @@ Roughly, from fastest to slowest:
 - bbh_cot_fewshot / bbh_cot_zeroshot — 23 subtasks × ~250 questions each = ~5,750 total
 - mmlu_pro — ~12,000 questions with generation
 - hendrycks_math — ~12,500 questions with long CoT responses
-- humaneval_infilling — depends on variant but infilling tasks tend to be slow
 
 
 # TODO
+
+Token generation at fill amount (10k increments).
+
+- 5-50k: inc=5k, n=10
+- 60-100k: inc=10k, n=5
+- 120-200k: inc=20k, n=5
+- 260k: n=1
 
 Properties:
 
@@ -76,6 +151,8 @@ Long Context:
 
 STEM & Reasoning:
 
+- AIME25
+- AIME26
 - HLE w/ CoT
 
 Coding:
@@ -83,6 +160,7 @@ Coding:
 - SWE-bench Verified
 - SWE-bench Pro
 - Terminal Bench 2
+- Terminal Bench 2.1
 - LiveCodeBench v6
 - CodeForces
 - OJBench

@@ -40,17 +40,23 @@ def main() -> int:
 	models: list[str] = args.model
 	tokenizer: str = args.tokenizer
 
+	gen_kwargs = []
+	if tokenizer.startswith('Qwen'):
+		gen_kwargs.append('until=["<|im_end|>"]')
+
 	for model in models:
 		run([
 			f'{DIR}/lm_eval', 'run', '-s',
-			'-M', 'local-completions',
+			'-M', 'local-chat-completions',
 			'-c', f'.cache/lm_eval/{TASK}/{model}',
 			'-o', f'results/{TASK}',
 			'-t', TASK,
 			'-f', '3',
+			'--apply_chat_template',
+			*(['--gen_kwargs', ','.join(gen_kwargs)] if gen_kwargs else []),
 			'-a',
 			f'model={model}',
-			f'base_url={llama_url}/v1/completions',
+			f'base_url={llama_url}/v1/chat/completions',
 			f'tokenizer={tokenizer}',
 			'num_concurrent=4',
 			'timeout=120',
