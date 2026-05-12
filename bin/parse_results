@@ -27,7 +27,6 @@ The default CSV report.
 """
 
 TASK_TO_NAME = {
-	'arc_challenge_chat': "ARC-Challenge",
 	'bbh_cot_fewshot': "BIG-Bench Hard CoT fewshot",
 	'bbh_cot_zeroshot': "BIG-Bench Hard CoT zeroshot",
 	'gpqa_diamond_cot_zeroshot': "GPQA Diamond CoT zeroshot",

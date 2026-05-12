@@ -4,13 +4,19 @@ This script runs the IfEval test through the lm-eval container.
 """
 
 import argparse
+import ast
+import json
 import os
 import pathlib
 import shlex
 import subprocess
 import sys
+from typing import (
+	Any)
 
 DIR = pathlib.Path(__file__).resolve().parent
+MODELS_DIR = (DIR / '../config/models').resolve()
+MODELS_OPTS = sorted(__file.stem for __file in MODELS_DIR.iterdir())
 TASK = 'ifeval'
 
 
@@ -31,13 +37,33 @@ def main() -> int:
 		"The model alias. Can be specified multiple times."
 	), metavar="<name>")
 	parser.add_argument("-t", "--tokenizer", required=True, help=(
-		"The tokenizer."
-	), metavar="<name>")
+		"The Hugging Face repository containing 'tokenizer_config.json'. This is "
+		"usually the base model repo."
+	), metavar="<repo>")
+	parser.add_argument("-p", "--params", choices=MODELS_OPTS, help=(
+		"The preconfigured model parameters to use. See 'config/models/*.conf'."
+	))
+	parser.add_argument("-u", "--url", default=os.environ.get('llama_url'), help=(
+		"The llama.cpp server URL."
+	))
 	args = parser.parse_args()
 
-	llama_url: str = os.environ['llama_url']
+	config_name: str | None = args.params
+	llama_url: str | None = args.url
 	models: list[str] = args.model
 	tokenizer: str = args.tokenizer
+
+	assert llama_url, "Either '--url' or the 'llama_url' env var must be set."
+
+	gen_kwargs: dict[str, Any] = {
+		'do_sample': False,
+		'temperature': 0,
+	}
+	if config_name:
+		config_file = MODELS_DIR / f'{config_name}.conf'
+		config: dict[str, Any] = ast.literal_eval(config_file.read_text('utf8'))
+		gen_kwargs |= config['params']
+		gen_kwargs |= config.get('chat', {})
 
 	for model in models:
 		run([
@@ -47,6 +73,7 @@ def main() -> int:
 			'-o', f'results/{TASK}',
 			'-t', TASK,
 			'--apply_chat_template',
+			*(['--gen_kwargs', json.dumps(gen_kwargs)] if gen_kwargs else []),
 			'-a',
 			f'model={model}',
 			f'base_url={llama_url}/v1/chat/completions',
@@ -54,6 +81,7 @@ def main() -> int:
 			'num_concurrent=4',
 			'timeout=120',
 		])
+
 	return 0
 
 
