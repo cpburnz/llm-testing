@@ -20,12 +20,13 @@ MODELS_OPTS = sorted(__file.stem for __file in MODELS_DIR.iterdir())
 TASK = 'mbpp_plus'
 
 
-def run(command: list[str]) -> None:
+def run(command: list[str], no_run: bool) -> None:
 	"""
 	Run the command.
 	"""
-	print(shlex.join(command))
-	subprocess.run(command, check=True, text=True)
+	print(shlex.join(command), flush=True)
+	if not no_run:
+		subprocess.run(command, check=True, text=True)
 
 
 def main() -> int:
@@ -46,11 +47,15 @@ def main() -> int:
 	parser.add_argument("-u", "--url", default=os.environ.get('llama_url'), help=(
 		"The llama.cpp server URL."
 	))
+	parser.add_argument("--no-run", action='store_true', help=(
+		"Only print the command and do not run it."
+	))
 	args = parser.parse_args()
 
 	config_name: str | None = args.params
 	llama_url: str | None = args.url
 	models: list[str] = args.model
+	no_run: bool = args.no_run
 	tokenizer: str = args.tokenizer
 
 	assert llama_url, "Either '--url' or the 'llama_url' env var must be set."
@@ -81,7 +86,7 @@ def main() -> int:
 			f'tokenizer={tokenizer}',
 			'num_concurrent=4',
 			'timeout=120',
-		])
+		], no_run=no_run)
 
 	return 0
 

@@ -11,11 +11,12 @@ import subprocess
 import sys
 
 DIR = pathlib.Path(__file__).resolve().parent
+MODELS_DIR = (DIR / '../config/models').resolve()
+PARAMS_OPTS = sorted(__file.stem for __file in MODELS_DIR.iterdir())
 
 EVAL_SCRIPTS_GT_1D = [
+	'lm_eval_hendrycks_math',
 	'lm_eval_mmlu_pro',
-	# TODO: Hendrycks is untested.
-	#'lm_eval_hendrycks_math',
 ]
 """
 The lm-eval scripts that usually take at least 1 day to complete.
@@ -55,7 +56,7 @@ def run(command: list[str]) -> None:
 	"""
 	Run the command.
 	"""
-	print(shlex.join(command))
+	print(shlex.join(command), flush=True)
 	subprocess.run(command, check=True, text=True)
 
 
@@ -71,17 +72,26 @@ def main() -> int:
 		"The Hugging Face repository containing 'tokenizer_config.json'. This is "
 		"usually the base model repo."
 	), metavar="<repo>")
-	parser.add_argument("-s", "--skip", nargs='+', choices=[
+	parser.add_argument("-p", "--params", choices=PARAMS_OPTS, help=(
+		"The preconfigured model parameters to use. See 'config/models/*.conf'."
+	))
+	parser.add_argument("-u", "--url", default=os.environ.get('llama_url'), help=(
+		"The llama.cpp server URL."
+	))
+	parser.add_argument("-s", "--scripts", nargs='+', choices=[
 		'lt-10m', 'lt-1h', 'lt-1d', 'gt-1d',
 	], help=(
-		"Skip the lm-eval tests in the time brackets."
-	), metavar="<name>")
+		"Only run the lm-eval scripts in the time brackets."
+	))
 	args = parser.parse_args()
 
-	assert os.environ['llama_url'], os.environ.get('llama_url')
+	config_name: str | None = args.params
+	llama_url: str | None = args.url
 	models: list[str] = args.model
+	script_brackets: list[str] = args.scripts
 	tokenizer: str = args.tokenizer
-	skip_brackets: list[str] = args.skip
+
+	assert llama_url, "Either '--url' or the 'llama_url' env var must be set."
 
 	for eval_bracket, eval_scripts in [
 		('lt-10m', EVAL_SCRIPTS_LT_10M),
@@ -89,7 +99,7 @@ def main() -> int:
 		('lt-1d', EVAL_SCRIPTS_LT_1D),
 		('gt-1d', EVAL_SCRIPTS_GT_1D),
 	]:
-		if eval_bracket in skip_brackets:
+		if eval_bracket not in script_brackets:
 			continue
 
 		for eval_script in eval_scripts:
@@ -97,6 +107,8 @@ def main() -> int:
 				f'{DIR}/{eval_script}',
 				'-t', tokenizer,
 				'-m', *models,
+				*(['-p', config_name] if config_name else []),
+				'-u', llama_url,
 			])
 
 	return 0

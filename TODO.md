@@ -2,13 +2,16 @@
 
 ## Dense
 
-TODO:
-- Find REAP models.
+1-2 B:
+
+- https://huggingface.co/unsloth/LFM2.5-1.2B-Instruct-GGUF
+- https://huggingface.co/unsloth/LFM2.5-1.2B-Thinking-GGUF
 
 3-4 B:
 
 - https://huggingface.co/Jackrong/Negentropy-claude-opus-4.7-4B-GGUF
 - https://huggingface.co/Jackrong/Qwen3.5-4B-Neo-GGUF
+- https://huggingface.co/ManniX-ITA/Qwen3.5-4B-MicroCoder-GGUF
 - https://huggingface.co/unsloth/NVIDIA-Nemotron-3-Nano-4B-GGUF
 - https://huggingface.co/unsloth/Qwen3.5-4B-GGUF
 - https://huggingface.co/unsloth/granite-4.1-3b-GGUF
@@ -18,6 +21,7 @@ TODO:
 - https://huggingface.co/Jackrong/Negentropy-claude-opus-4.7-9B-GGUF
 - https://huggingface.co/Jackrong/Qwen3.5-9B-DeepSeek-V4-Flash-GGUF
 - https://huggingface.co/Jackrong/Qwen3.5-9B-Neo-GGUF
+- https://huggingface.co/Tesslate/OmniCoder-9B-GGUF
 - https://huggingface.co/Zyphra/ZAYA1-8B
 - https://huggingface.co/unsloth/Ministral-3-8B-Instruct-2512-GGUF
 - https://huggingface.co/unsloth/Ministral-3-8B-Reasoning-2512-GGUF

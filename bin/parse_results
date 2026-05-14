@@ -218,12 +218,18 @@ class ParseResults(object):
 			else:
 				raise ValueError(f"Unexpected {model_name=!r}.")
 		else:
-				raise ValueError(f"Unexpected {model_name=!r}.")
+			raise ValueError(f"Unexpected {model_name=!r}.")
 
 		# Parse model family.
 		family: str
-		if (match := re.match('(Qwen[\\d.]+)', model, re.I)):
-			family = match.group(1)
+		if (match := re.match('(Granite-[\\d.]+)', model, re.I)):
+			family = "IBM/" + match.group(1).title()
+		elif (match := re.match('(Negentropy)', model, re.I)):
+			family = "Jackrong/" + match.group(1)
+		elif (match := re.search('(Nemotron-\\d+)', model, re.I)):
+			family = "NVIDIA/" + match.group(1)
+		elif (match := re.match('(Qwen[\\d.]+)', model, re.I)):
+			family = "Qwen/" + match.group(1)
 		else:
 			raise ValueError(f"Failed to get model family from {model=!r}.")
 
@@ -305,6 +311,8 @@ def main() -> int:
 		"The CSV file to generate. Default is %(default)r."
 	), metavar="<csv>")
 	args = parser.parse_args()
+
+	assert args.lm_eval_dir, "Either '--lm-eval-dir' or the 'lm_eval_dir' env var must be set."
 
 	lm_eval_dir = Path(args.lm_eval_dir)
 	out_file = Path(args.out_file)
