@@ -16,7 +16,8 @@ from typing import (
 
 DIR = pathlib.Path(__file__).resolve().parent
 MODELS_DIR = (DIR / '../config/models').resolve()
-MODELS_OPTS = sorted(__file.stem for __file in MODELS_DIR.iterdir())
+PARAMS_OPTS = sorted(__file.stem for __file in MODELS_DIR.iterdir())
+PROMPT_NO_MARKDOWN = "Output only raw Python code with no markdown formatting, no code fences, and no explanation."
 TASK = 'mbpp'
 
 
@@ -41,7 +42,7 @@ def main() -> int:
 		"The Hugging Face repository containing 'tokenizer_config.json'. This is "
 		"usually the base model repo."
 	), metavar="<repo>")
-	parser.add_argument("-p", "--params", choices=MODELS_OPTS, help=(
+	parser.add_argument("-p", "--params", choices=PARAMS_OPTS, help=(
 		"The preconfigured model parameters to use. See 'config/models/*.conf'."
 	))
 	parser.add_argument("-u", "--url", default=os.environ.get('llama_url'), help=(
@@ -70,6 +71,14 @@ def main() -> int:
 		gen_kwargs |= config['params']
 		gen_kwargs |= config.get('chat', {})
 
+	gen_kwargs.setdefault('until', []).append('[DONE]')
+
+	# Qwen3.5-4B specifically needs to be reminded not to wrap code in a markdown
+	# block.
+	prompt: str | None = None
+	if any('--Qwen3.5-4B--' in __model for __model in models):
+		prompt = PROMPT_NO_MARKDOWN
+
 	for model in models:
 		run([
 			f'{DIR}/lm_eval', 'run', '-s',
@@ -80,6 +89,7 @@ def main() -> int:
 			'--apply_chat_template',
 			'--confirm_run_unsafe_code',
 			*(['--gen_kwargs', json.dumps(gen_kwargs)] if gen_kwargs else []),
+			*(['--system_instruction', prompt] if prompt else []),
 			'-a',
 			f'model={model}',
 			f'base_url={llama_url}/v1/chat/completions',
