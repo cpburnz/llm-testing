@@ -15,7 +15,6 @@ MODELS_DIR = (DIR / '../config/models').resolve()
 PARAMS_OPTS = sorted(__file.stem for __file in MODELS_DIR.iterdir())
 
 EVAL_SCRIPTS_GT_1D = [
-	'lm_eval_hendrycks_math',
 	'lm_eval_mmlu_pro',
 ]
 """
@@ -26,6 +25,7 @@ EVAL_SCRIPTS_LT_1D = [
 	'lm_eval_bbh_cot_fewshot',
 	'lm_eval_bbh_cot_zeroshot',
 	'lm_eval_gpqa_diamond_cot_zeroshot',
+	'lm_eval_hendrycks_math',
 ]
 """
 The lm-eval scripts that usually take between 1 hour and 1 day to complete.
