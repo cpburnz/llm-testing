@@ -1,0 +1,10 @@
+#
+# This file defines the llama.cpp image for ZAYA1.
+#
+
+#
+# Runtime stage.
+#
+FROM ghcr.io/ggml-org/llama.cpp:full-vulkan
+
+RUN pip install --break-system-packages --force-reinstall --no-cache-dir 'transformers @ git+https://github.com/Zyphra/transformers.git@zaya1'

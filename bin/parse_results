@@ -32,6 +32,7 @@ TASK_TO_NAME = {
 	'gpqa_diamond_cot_zeroshot': "GPQA Diamond CoT zeroshot",
 	'gsm8k_cot': "GSM8K CoT fewshot",
 	'gsm8k_cot_zeroshot': "GSM8K CoT zeroshot",
+	'hendrycks_math': "Hendrycks Math",
 	'humaneval': "HumanEval",
 	'humaneval_plus': "HumanEval+",
 	'ifeval': "IFEval",
@@ -224,11 +225,11 @@ class ParseResults(object):
 		family: str
 		if (match := re.match('(Granite-[\\d.]+)', model, re.I)):
 			family = "IBM/" + match.group(1).title()
-		elif (match := re.match('(Negentropy)', model, re.I)):
+		elif (match := re.match('(Negentropy|Qwopus)', model, re.I)):
 			family = "Jackrong/" + match.group(1)
 		elif (match := re.search('(Nemotron-\\d+)', model, re.I)):
 			family = "NVIDIA/" + match.group(1)
-		elif (match := re.match('(Qwen[\\d.]+)', model, re.I)):
+		elif (match := re.search('(Qwen[\\d.]+)', model, re.I)):
 			family = "Qwen/" + match.group(1)
 		else:
 			raise ValueError(f"Failed to get model family from {model=!r}.")

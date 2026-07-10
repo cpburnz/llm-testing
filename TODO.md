@@ -18,6 +18,7 @@
 
 8-9 B:
 
+- https://huggingface.co/GestaltLabs/Ornstein-3.5-9B-V2-GGUF
 - https://huggingface.co/Jackrong/Negentropy-claude-opus-4.7-9B-GGUF
 - https://huggingface.co/Jackrong/Qwen3.5-9B-DeepSeek-V4-Flash-GGUF
 - https://huggingface.co/Jackrong/Qwen3.5-9B-Neo-GGUF
@@ -45,9 +46,10 @@
 
 ## MoE
 
-5-6 B & 1-2 AB:
+5-8 B & 1-2 AB:
 
 - https://huggingface.co/arcee-ai/Trinity-Nano-Preview-GGUF
+- https://huggingface.co/unsloth/LFM2.5-8B-A1B-GGUF
 - https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF
 
 8 B & 4 AB:
@@ -56,6 +58,7 @@
 
 19-35 B & 3-4 AB:
 
+- https://huggingface.co/Arki05/North-Mini-Code-1.0-GGUF
 - https://huggingface.co/Ayodele01/gemma-4-19b-a4b-it-REAP-GGUF
 - https://huggingface.co/Ayodele01/gemma-4-21b-a4b-it-REAP-GGUF
 - https://huggingface.co/Jackrong/Qwopus3.6-35B-A3B-v1-GGUF
