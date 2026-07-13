@@ -4,12 +4,12 @@ This script compares the tensors between two GGUF models.
 
 Usage:
 
-	podman run --rm -it --userns=keep-id \
+	podman run --rm -it --network=none --userns=keep-id \
 		-v /path/to/models:/data \
 		-v "$(pwd)/bin:/srv/bin:ro" \
-		--entrypoint python3 \
+		--entrypoint= \
 		ghcr.io/ggml-org/llama.cpp:full \
-		/srv/bin/compare_gguf_tensors.py \
+		python3 /srv/bin/compare_gguf_tensors.py \
 		--model1 Model1 \
 		--file1 /data/path/to/model1.gguf \
 		--model2 Model2 \

@@ -114,11 +114,11 @@ Roughly, from fastest to slowest:
 - ifeval — 541 questions but generates long responses
 - gsm8k_cot_zeroshot — 1,319 questions with CoT generation
 - gsm8k_cot — same as above but 8-shot adds prompt overhead
-- mbpp / mbpp_plus — ~500 questions but code execution adds time
 - humaneval / humaneval_plus — 164 questions but code execution
+- mbpp / mbpp_plus — ~500 questions but code execution adds time
 - bbh_cot_fewshot / bbh_cot_zeroshot — 23 subtasks × ~250 questions each = ~5,750 total
-- mmlu_pro — ~12,000 questions with generation
 - hendrycks_math — ~12,500 questions with long CoT responses
+- mmlu_pro — ~12,000 questions with generation
 
 
 # TODO
